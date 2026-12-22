@@ -1,50 +1,47 @@
 #requires -Version 7.0
-param(
-    [Alias('h')][switch]$Help,
-    [switch]$Restore,
-    [ValidateSet('All', 'Settings', 'Editor', 'Native')][string]$Only = 'All',
-    [Parameter(ValueFromRemainingArguments = $true)][string[]]$AppLaunchArgs
-)
-$ErrorActionPreference = 'Stop'
-$usage = '.run.ps1 [-x64|-arm64] [-Only All|Settings|Editor|Native] [-Restore] [-- app args...]'
-if ($Help) { Write-Host $usage; return }
+param([Alias('h')][switch]$Help)
+if ($Help) { Write-Host '.run.ps1: Debug build for this PC, then runs it. It replaces the copy that is running and starts that one again when you quit.'; return }
 . "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
+$appFolder = getAppFolder (getHostTarget) Debug
+$app = "$appFolder\jffz.exe"
 
-# Debug build of the host platform (or the flag), no installer. Restore only on first build or -Restore.
-$architecturePattern = '(?i)^(--x64|-x64|--64|-64|--arm64|-arm64|--arm|-arm)$'
-$architecture = getArchitecture @($AppLaunchArgs | Where-Object { "$_" -match $architecturePattern })
-$forward = @($AppLaunchArgs | Where-Object { "$_" -notmatch $architecturePattern })
-$target = getBuildTargets ($architecture ?? (getHostArchitecture))
-$appPath = "$(getBuildOutput $target Debug)\$productExeName"
+function getRunningApp { (Get-Process -Name jffz -ErrorAction SilentlyContinue | Select-Object -First 1).Path }
 
+# Asks the running copy to close, and waits until its engine, editor and Settings are gone too.
+function closeRunningApp { if (getRunningApp) { Start-Process -FilePath (getRunningApp) -ArgumentList '--close' -Wait } }
+
+$installed = getRunningApp
 try {
-    Get-Process -Name 'FancyZones' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    $buildOptions = "-Only $Only -SkipInstaller"
-    if (-not $Restore -and (Test-Path -LiteralPath $appPath)) { $buildOptions += ' -SkipRestore' }
-    Write-Host "=== building FancyZones Debug $($target.Platform) ($Only)... ==="
-    invokeFancyZonesBuild -Target $target -Configuration Debug -Options $buildOptions
-    setVerBuild $target.Architecture
+    # A copy of this build has to go before the build, because its files are in use.
+    if ($installed -eq $app) { closeRunningApp; $installed = $null }
+    buildSolution (getHostTarget) Debug
+    closeRunningApp
 
-    while ($true) {
-        $proc = Start-Process -FilePath $appPath -ArgumentList (@('--restartedElevated') + $forward) -WorkingDirectory $repoRoot -NoNewWindow -PassThru
-        Write-Host "=== running FancyZones Debug $($target.Platform) === `nq = quit `nr , up arrow = restart"
+    do {
         $action = $null
-        while (-not $proc.HasExited) {
+        $process = Start-Process -FilePath $app -WorkingDirectory $appFolder -PassThru
+        Write-Host "=== running $projectName $versionContents Debug === `nq = quit `nr , up arrow = restart"
+        while (-not $action -and -not $process.HasExited) {
             Start-Sleep -Milliseconds 50
             try { if (-not [Console]::KeyAvailable) { continue } } catch { continue }
-            $key = [Console]::ReadKey($true)
-            if ($key.Key -eq [ConsoleKey]::R -or $key.Key -eq [ConsoleKey]::UpArrow) { $action = 'restart'; break }
-            if ($key.Key -eq [ConsoleKey]::Q) { $action = 'quit'; break }
+            switch ([Console]::ReadKey($true).Key) {
+                { $_ -in 'R', 'UpArrow' } { $action = 'restart' }
+                'Q' { $action = 'quit' }
+            }
         }
-        if ($action) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
-        if ($action -eq 'restart') { continue }
-        if (-not $action -and $proc.ExitCode -ne 0) { throw "FancyZones exited with code $($proc.ExitCode)." }
-        break
-    }
+        if ($action) { closeRunningApp }
+    } while ($action -eq 'restart')
+    if (-not $action -and $process.ExitCode) { throw "$projectName stopped with code $($process.ExitCode)." }
 }
 catch {
     closeOut -KeepOpen
     throw
+}
+finally {
+    if ($installed) {
+        # It may still be on its way out.
+        Get-Process -Name jffz -ErrorAction SilentlyContinue | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
+        if (-not (getRunningApp)) { Start-Process -FilePath $installed }
+    }
 }
 closeOut 0

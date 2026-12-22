@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Csharp.props" />
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyTitle>JustFuckingFancyZones layout editor</AssemblyTitle>
+    <RootNamespace>jffz.Editor</RootNamespace>
+    <OutputPath>$(AppDir)</OutputPath>
+    <ApplicationManifest>..\app\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" LinkBase="Shared" />
+    <PackageReference Include="ControlzEx" />
+    <PackageReference Include="ModernWpfUI" />
+  </ItemGroup>
+</Project>

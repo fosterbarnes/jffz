@@ -1,0 +1,45 @@
+<UserControl
+    x:Class="jffz.Settings.Controls.KeyVisual"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.AccessibilityView="Raw"
+    IsTabStop="False">
+    <Border
+        x:Name="Cap"
+        MinWidth="{x:Bind MinWidth}"
+        Padding="{x:Bind Padding}"
+        Background="{ThemeResource AccentFillColorDefaultBrush}"
+        BackgroundSizing="OuterBorderEdge"
+        BorderBrush="{ThemeResource AccentControlElevationBorderBrush}"
+        BorderThickness="1"
+        CornerRadius="{x:Bind CornerRadius}">
+        <ContentControl
+            x:Name="Face"
+            Height="{x:Bind FontSize}"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+            HorizontalContentAlignment="Center"
+            VerticalContentAlignment="Center"
+            IsTabStop="False" />
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="Disabled">
+                    <VisualState.Setters>
+                        <Setter Target="Cap.Background" Value="{ThemeResource AccentButtonBackgroundDisabled}" />
+                        <Setter Target="Cap.BorderBrush" Value="{ThemeResource AccentButtonBorderBrushDisabled}" />
+                        <Setter Target="Face.Foreground" Value="{ThemeResource AccentButtonForegroundDisabled}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Error">
+                    <VisualState.Setters>
+                        <Setter Target="Cap.Background" Value="{ThemeResource SystemFillColorCriticalBackgroundBrush}" />
+                        <Setter Target="Cap.BorderBrush" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                        <Setter Target="Face.Foreground" Value="{ThemeResource SystemFillColorCriticalBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Border>
+</UserControl>

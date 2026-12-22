@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{4678EB22-7EA1-5A7B-BC7A-31989D749287}</ProjectGuid>
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+  </PropertyGroup>
+  <Import Project="..\Cpp.props" />
+  <ItemGroup>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Colors.cpp" />
+    <ClCompile Include="DataTypes.cpp" />
+    <ClCompile Include="DraggingState.cpp" />
+    <ClCompile Include="EditorParameters.cpp" />
+    <ClCompile Include="HighlightedZones.cpp" />
+    <ClCompile Include="KeyboardInput.cpp" />
+    <ClCompile Include="Layout.cpp" />
+    <ClCompile Include="LayoutAssignedWindows.cpp" />
+    <ClCompile Include="LayoutConfigurator.cpp" />
+    <ClCompile Include="Legacy.cpp" />
+    <ClCompile Include="MonitorUtils.cpp" />
+    <ClCompile Include="MouseButtonsHook.cpp" />
+    <ClCompile Include="OnThreadExecutor.cpp" />
+    <ClCompile Include="Settings.cpp" />
+    <ClCompile Include="Startup.cpp" />
+    <ClCompile Include="VirtualDesktop.cpp" />
+    <ClCompile Include="WinHookEventIDs.cpp" />
+    <ClCompile Include="WindowKeyboardSnap.cpp" />
+    <ClCompile Include="WindowMouseSnap.cpp" />
+    <ClCompile Include="WindowProcessing.cpp" />
+    <ClCompile Include="WindowProperties.cpp" />
+    <ClCompile Include="WindowUtils.cpp" />
+    <ClCompile Include="WorkArea.cpp" />
+    <ClCompile Include="WorkAreaConfiguration.cpp" />
+    <ClCompile Include="Zone.cpp" />
+    <ClCompile Include="ZonesOverlay.cpp" />
+    <ClCompile Include="jffz.cpp" />
+    <ClCompile Include="util.cpp" />
+    <ClCompile Include="common\CloseApp.cpp" />
+    <ClCompile Include="common\FileWatcher.cpp" />
+    <ClCompile Include="common\Logger.cpp" />
+    <ClCompile Include="common\SettingsFolder.cpp" />
+    <ClCompile Include="common\SettingsValues.cpp" />
+    <ClCompile Include="common\dpi_aware.cpp" />
+    <ClCompile Include="data\AppZoneHistory.cpp" />
+    <ClCompile Include="data\AppliedLayouts.cpp" />
+    <ClCompile Include="data\CustomLayouts.cpp" />
+    <ClCompile Include="data\DefaultLayouts.cpp" />
+    <ClCompile Include="data\LastUsedVirtualDesktop.cpp" />
+    <ClCompile Include="data\LayoutHotkeys.cpp" />
+    <ClCompile Include="data\LayoutTemplates.cpp" />
+    <ClCompile Include="data\OldDeviceId.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Colors.h" />
+    <ClInclude Include="DataTypes.h" />
+    <ClInclude Include="DraggingState.h" />
+    <ClInclude Include="EditorParameters.h" />
+    <ClInclude Include="GuidUtils.h" />
+    <ClInclude Include="HighlightedZones.h" />
+    <ClInclude Include="KeyState.h" />
+    <ClInclude Include="KeyboardInput.h" />
+    <ClInclude Include="Layout.h" />
+    <ClInclude Include="LayoutAssignedWindows.h" />
+    <ClInclude Include="LayoutConfigurator.h" />
+    <ClInclude Include="Legacy.h" />
+    <ClInclude Include="MonitorUtils.h" />
+    <ClInclude Include="MouseButtonsHook.h" />
+    <ClInclude Include="OnThreadExecutor.h" />
+    <ClInclude Include="Settings.h" />
+    <ClInclude Include="SettingsConstants.h" />
+    <ClInclude Include="SettingsObserver.h" />
+    <ClInclude Include="Startup.h" />
+    <ClInclude Include="VirtualDesktop.h" />
+    <ClInclude Include="WinHookEventIDs.h" />
+    <ClInclude Include="WindowKeyboardSnap.h" />
+    <ClInclude Include="WindowMouseSnap.h" />
+    <ClInclude Include="WindowProcessing.h" />
+    <ClInclude Include="WindowProperties.h" />
+    <ClInclude Include="WindowUtils.h" />
+    <ClInclude Include="WorkArea.h" />
+    <ClInclude Include="WorkAreaConfiguration.h" />
+    <ClInclude Include="Zone.h" />
+    <ClInclude Include="ZoneIndexSetBitmask.h" />
+    <ClInclude Include="ZonesOverlay.h" />
+    <ClInclude Include="jffz.h" />
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="util.h" />
+    <None Include="version.rc2" />
+    <ClInclude Include="common\CloseApp.h" />
+    <ClInclude Include="common\EventWaiter.h" />
+    <ClInclude Include="common\FileWatcher.h" />
+    <ClInclude Include="common\HookEvents.h" />
+    <ClInclude Include="common\Logger.h" />
+    <ClInclude Include="common\SettingsFolder.h" />
+    <ClInclude Include="common\SettingsValues.h" />
+    <ClInclude Include="common\constants.h" />
+    <ClInclude Include="common\dpi_aware.h" />
+    <ClInclude Include="common\elevation.h" />
+    <ClInclude Include="common\excluded_apps.h" />
+    <ClInclude Include="common\json.h" />
+    <ClInclude Include="common\process_path.h" />
+    <ClInclude Include="common\string_utils.h" />
+    <ClInclude Include="common\winapi_error.h" />
+    <ClInclude Include="common\window.h" />
+    <ClInclude Include="data\AppZoneHistory.h" />
+    <ClInclude Include="data\AppliedLayouts.h" />
+    <ClInclude Include="data\CustomLayouts.h" />
+    <ClInclude Include="data\DefaultLayouts.h" />
+    <ClInclude Include="data\LastUsedVirtualDesktop.h" />
+    <ClInclude Include="data\LayoutData.h" />
+    <ClInclude Include="data\LayoutDefaults.h" />
+    <ClInclude Include="data\LayoutHotkeys.h" />
+    <ClInclude Include="data\LayoutTemplates.h" />
+    <ClInclude Include="data\OldDeviceId.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

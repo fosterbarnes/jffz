@@ -1,19 +1,12 @@
 #requires -Version 7.0
-param([Alias('h')][switch]$Help, [Alias('f')][switch]$Force, [string]$Architecture)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host 'build.ps1 [-x64|-arm64] [-Force]: Release build, portable tree in publish\build\<arch>'; return }
+param([Alias('h')][switch]$Help, [switch]$x64, [switch]$arm64)
+if ($Help) { Write-Host 'build.ps1 [-x64] [-arm64]: Release build in build\<platform>\Release, for both platforms by default'; return }
 . "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
-$targetArchitecture = getArchitecture @($Architecture)
-foreach ($target in (getBuildTargets $targetArchitecture)) {
-    buildCached -Target $target -Configuration Release -Force:$Force
-    deleteDir $target.BinFolder
-    New-Item -ItemType Directory -Path $target.BinFolder -Force | Out-Null
-    Get-ChildItem -LiteralPath (getBuildOutput $target Release) -Force |
-        Where-Object { $_.Extension -ne '.pdb' -and $_.Name -ne '.build-stamp.json' } |
-        Copy-Item -Destination $target.BinFolder -Recurse -Force
-    Copy-Item -LiteralPath $version -Destination "$($target.BinFolder)\Version" -Force
-    setVerBuild $target.Architecture
-    Write-Host "=== published FancyZones Release $($target.Platform) to $($target.BinFolder) ==="
+foreach ($target in (getBuildTargets -x64:$x64 -arm64:$arm64)) {
+    buildSolution $target Release
+    $app = getAppFolder $target Release
+    # Both licenses have to travel with the app.
+    Copy-Item -LiteralPath "$repoRoot\LICENSE", "$repoRoot\NOTICE.md" -Destination $app
+    Write-Host "Built $app"
 }
 closeOut 3

@@ -1,0 +1,3 @@
+#define FILE_NAME "jffz.exe"
+#define FILE_DESCRIPTION "JustFuckingFancyZones"
+#include <jffzLib/version.rc2>

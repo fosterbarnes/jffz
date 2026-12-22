@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Csharp.props" />
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWinUI>true</UseWinUI>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyTitle>JustFuckingFancyZones Settings</AssemblyTitle>
+    <RootNamespace>jffz.Settings</RootNamespace>
+    <!-- Its own folder, because WinUI brings a few hundred files. -->
+    <OutputPath>$(AppDir)Settings\</OutputPath>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- No installer package, and WinUI ships with the app instead of being installed first. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" LinkBase="Shared" />
+    <Content Include="$(RepoRoot).res\icon\icon.ico" Link="Assets\icon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\editor.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <!-- Parts of the Windows App SDK that Settings has no use for: 60 MB of AI and widgets. -->
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.AI" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.ML" Version="99.0.0" />
+    <PrunePackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="99.0.0" />
+  </ItemGroup>
+</Project>

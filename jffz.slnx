@@ -1,0 +1,24 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="src/app/jffz.vcxproj" DefaultStartup="true" />
+  <Project Path="src/engine/jffz.Engine.vcxproj" />
+  <Project Path="src/jffzLib/jffzLib.vcxproj" />
+  <Project Path="src/editor/jffz.Editor.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="src/settings/jffz.Settings.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Folder Name="/tests/">
+    <Project Path="src/tests/engine/jffz.Engine.Tests.vcxproj" />
+    <Project Path="src/tests/editor/jffz.Editor.Tests.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+</Solution>

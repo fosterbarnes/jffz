@@ -1,131 +1,74 @@
 #requires -Version 7.0
-# Non-interactive push for the agent-push skill. agentPush.json beside this script says which steps
-# this repo has; -Context prints them (and only them) plus what the agent needs to write
-# buildNotes.txt. The default mode validates the message, folds checkpoint commits, runs prePush.ps1
-# and push.ps1 quietly and, when "release" is on and v<version> is not published yet,
-# pushRelease.ps1; then reports.
-# -Quick pushes changes that touch no app files (agentPush.json "appPaths"): plain line 1, no build notes, checks or release.
-param([Alias('h')][switch]$Help, [switch]$Context, [switch]$Quick)
-$ErrorActionPreference = 'Stop'
-if ($Help) { Write-Host 'agentPush.ps1 [-Context] [-Quick]'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-Set-Location -LiteralPath $repoRoot
-
-$settings = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'agentPush.json') -Raw | ConvertFrom-Json
-$steps = @(
-    if ($settings.buildNotes) { 'buildNotes' }
-    'message'
-    if ($settings.tests) { 'tests' }
-    'push'
-)
-$notesChanged = testBuildNotesChanged
-
-# A published version is never released again; bump with newVersion.ps1 to release new changes.
-$releasePlan = if (-not $settings.release -or $Quick) { 'off' } elseif ((getReleaseState) -eq 'published') { 'exists' } else { 'on' }
-$releaseText = switch ($releasePlan) {
-    'on' { "on: publishes $tag after the push" }
-    'exists' { "$tag already published, skipped (bump with newVersion.ps1 for a new release)" }
-    default { 'off' }
-}
-
-# Commits since the last push. All `checkpoint:` commits (core "Local commits") are folded back into
-# uncommitted changes before the push; any other commit stops the push for the user to decide.
-$unpushed = @(git log '@{u}..HEAD' --format=%s)
-if ($LASTEXITCODE) { throw 'git log @{u}..HEAD failed: the branch needs an upstream.' }
-$strangers = @($unpushed | Where-Object { $_ -notlike 'checkpoint:*' })
-
-# Folds checkpoint commits, runs each script in-process as one pipeline so closeOut stays a no-op
-# (log tail printed only on failure), then reports the pushed commit.
-function invokePushScripts {
-    param([Parameter(Mandatory)][string[]]$Scripts)
-    if ($unpushed) {
-        runNativeCommand git @('reset', '--soft', '@{u}') 'git reset --soft @{u} (fold checkpoints)'
-        if (git log '@{u}..HEAD' --format=%s) { throw 'Checkpoint fold left commits ahead of the upstream.' }
-        Write-Host "Folded $($unpushed.Count) checkpoint commit(s); their changes are staged."
-    }
-    $previousPipeline = $env:BASE_BUILD_PIPELINE
-    try {
-        $env:BASE_BUILD_PIPELINE = '1'
-        foreach ($script in $Scripts) {
-            $log = [Collections.Generic.List[string]]::new()
-            try { & "$PSScriptRoot\$script.ps1" *>&1 | ForEach-Object { $log.Add("$_") } }
-            catch {
-                $log | Select-Object -Last 40
-                throw "$script.ps1 failed: $_"
-            }
-            Write-Host "$script.ps1 passed."
-        }
-    } finally {
-        $env:BASE_BUILD_PIPELINE = $previousPipeline
-    }
-    Set-Location -LiteralPath $repoRoot
-    Write-Host "--- pushed $(git log -1 --format=%h) to origin/$(git branch --show-current)"
-    git show -s --format=%B HEAD
-    git show --name-status --format= HEAD
-}
-
-# Quick push: no path changed since the upstream may match agentPush.json "appPaths"; an app file
-# needs the full push (build notes, checks, release).
-if ($Quick) {
-    if (-not $settings.appPaths) { throw 'agentPush.json has no "appPaths"; quick push needs it.' }
-    $blockers = @(@(git -c core.quotepath=false diff --name-only '@{u}') + @(git -c core.quotepath=false ls-files -o --exclude-standard) |
-        Where-Object { $_ -and $_ -match $settings.appPaths -and $_ -notmatch '\.md$' })
-    if ($Context) {
-        Write-Host "branch: $(git branch --show-current)"
-        Write-Host 'steps: message, push'
-        Write-Host 'line 1: a plain summary, 72 characters or fewer, no version or tag; body optional'
-        Write-Host 'message file: buildNotes.txt at the repo root (git-ignored)'
-        Write-Host '--- status'
-        git status --short 2>$null
-        Write-Host '--- last 10 subjects'
-        git log -10 --format=%s
-        if ($unpushed -and -not $strangers) { Write-Host "NOTE: $($unpushed.Count) checkpoint commit(s) will be folded into this push." }
-        if ($strangers) { Write-Host "ACTION: unpushed commits that are not checkpoints; ask the user before pushing: $($strangers -join ' | ')" }
-        if ($blockers) { Write-Host "ACTION: not a quick push (app files changed); use the full push. App files: $($blockers -join ', ')" }
-        if ($notesChanged) { Write-Host 'WARN: buildNotes.txt already holds a new message; overwrite it.' }
-        return
-    }
-    if ($strangers) { throw "Unpushed commits that are not checkpoints: $($strangers -join ' | '). Ask the user." }
-    if ($blockers) { throw "Not a quick push (app files changed); use the full push. App files: $($blockers -join ', ')" }
-    if (-not $notesChanged) { throw 'buildNotes.txt (repo root) has no new message: missing, empty, or line 1 matches the last commit; write the new message first.' }
-    $subject = @([IO.File]::ReadAllLines($buildNotes))[0].Trim()
-    if ($subject.Length -gt 72) { throw "Line 1 is $($subject.Length) characters; the limit is 72." }
-    if ($subject -match '[^\x20-\x7E]') { throw 'Line 1 must be plain ASCII.' }
-    invokePushScripts @('push')
+# Commit and push for the agent-push skill, which also decides how the message in buildNotes.txt is written.
+param([switch]$Context, [switch]$Quick, [string]$ApprovedRange, [Alias('h')][switch]$Help)
+if ($Help) {
+    Write-Host @'
+agentPush.ps1 -Context [-Quick]   Shows what would be pushed. Run this first.
+agentPush.ps1 -Quick              Commits and pushes. The version has to stay the same.
+agentPush.ps1                     Runs prePush.ps1, then commits and pushes a new version.
+-ApprovedRange <base..tip>        The commits the owner agreed to push, when -Context asks for that.
+Tags and GitHub releases are left to the owner.
+'@
     return
 }
+. "$PSScriptRoot\scriptHelper.ps1"
+
+function invokeGit { runNativeCommand git $args "git $args" }
+
+$branch = invokeGit symbolic-ref --short HEAD
+$upstream = invokeGit rev-parse --abbrev-ref '@{u}'
+if ($upstream -cne "origin/$branch") { throw "Expected origin/$branch as upstream, found $upstream." }
+$base = invokeGit rev-parse $upstream
+$tip = invokeGit rev-parse HEAD
+if ((invokeGit merge-base $base $tip) -ne $base) { throw "$branch is behind $upstream or has split from it." }
+
+$range = "$base..$tip"
+$unpushed = @(invokeGit log --reverse --format='%h %s' $range)
+$changes = @(invokeGit status --short)
+if (-not $unpushed -and -not $changes) { throw 'Nothing to commit or push.' }
+$pushedVersion = "$(invokeGit show "${upstream}:.version/version")".Trim()
 
 if ($Context) {
-    Write-Host "branch: $(git branch --show-current)  version: $versionContents  tag: $tag"
-    Write-Host "steps: $($steps -join ', ')"
-    Write-Host "release: $releaseText"
-    Write-Host 'message file: buildNotes.txt at the repo root (git-ignored); format in AGENTS.md "Project rules"'
-    Write-Host '--- status'
-    git status --short 2>$null
-    if ($settings.buildNotes) {
-        Write-Host '--- new buildNotes.md entries (dated after the last commit)'
-        getNewBuildNotesEntries
+    Write-Host "branch: $branch, version: $versionContents, on ${upstream}: $pushedVersion"
+    if ($unpushed) {
+        Write-Host "Ask the owner before pushing these commits, then pass -ApprovedRange $range"
+        $unpushed
     }
-    Write-Host '--- last 10 subjects'
-    git log -10 --format=%s
-    Write-Host '--- last commit message (style sample)'
-    git log -1 --format=%B
-    if ($unpushed -and -not $strangers) { Write-Host "NOTE: $($unpushed.Count) checkpoint commit(s) will be folded into this push." }
-    if ($strangers) { Write-Host "ACTION: unpushed commits that are not checkpoints; ask the user before pushing: $($strangers -join ' | ')" }
-    if ($notesChanged) { Write-Host 'WARN: buildNotes.txt already holds a new message; overwrite it.' }
+    if ($changes) {
+        Write-Host '--- changes'
+        $changes
+        Write-Host "--- write the message to $buildNotes. Last subjects:"
+        invokeGit log -5 --format=%s
+    }
     return
 }
 
-# Fail on a bad message or state before the slow checks run.
-if ($strangers) { throw "Unpushed commits that are not checkpoints: $($strangers -join ' | '). Ask the user." }
-if (-not $notesChanged) { throw 'buildNotes.txt (repo root) has no new message: missing, empty, or line 1 matches the last commit; write the new message first.' }
-$lines = @([IO.File]::ReadAllLines($buildNotes))
-if ($lines.Count -lt 3 -or -not $lines[0].Trim() -or $lines[1].Trim() -or -not ($lines[2..($lines.Count - 1)] -join '').Trim()) {
-    throw 'buildNotes.txt needs line 1, one blank line, then a non-empty body.'
+if ($unpushed -and $ApprovedRange -cne $range) { throw 'There are commits nobody approved yet. Run -Context.' }
+if ($Quick -and $versionContents -ne $pushedVersion) { throw "The version changed ($pushedVersion to $versionContents), so this is a release." }
+if (-not $Quick -and $versionContents -eq $pushedVersion) { throw 'A release needs a new version. Run newVersion.ps1, or use -Quick.' }
+if ($changes) {
+    $subject = (readBuildNotes).Subject
+    if (-not (testBuildNotesChanged)) { throw 'Write the message to buildNotes.txt first.' }
+    $pattern = $Quick ? '^\[[^\[\]]+ > [^\[\]]+\]$' : "^$([regex]::Escape($tag)) [A-Za-z]+ \[[^\[\]]+ > [^\[\]]+\]$"
+    if ($subject -cnotmatch $pattern -or $subject.Length -gt 72 -or $subject -match '[^\x20-\x7E]') {
+        throw "The subject has to be $($Quick ? '' : "$tag firstSecond ")[label > summary], in 72 plain characters or fewer: $subject"
+    }
+    if (-not (readBuildNotes).Body) { throw 'buildNotes.txt has no body.' }
 }
 
-invokePushScripts (@('prePush', 'push') + @(if ($releasePlan -eq 'on') { 'pushRelease' }))
-switch ($releasePlan) {
-    'on' { Write-Host "--- released $tag`: $appURL/releases/tag/$tag" }
-    'exists' { Write-Host "--- $tag already published; release skipped" }
+$previousPipeline = $env:BASE_BUILD_PIPELINE
+try {
+    $env:BASE_BUILD_PIPELINE = '1'
+    if (-not $Quick) { & "$PSScriptRoot\prePush.ps1" }
+    if ((invokeGit rev-parse HEAD) -ne $tip) { throw 'The branch changed in the meantime. Run -Context again.' }
+    if (invokeGit status --short) {
+        if (-not $changes) { throw 'prePush.ps1 changed files. Run -Context again.' }
+        & "$PSScriptRoot\push.ps1"
+    } else {
+        invokeGit push origin $branch
+    }
+} finally {
+    $env:BASE_BUILD_PIPELINE = $previousPipeline
 }
+Write-Host "--- pushed to $upstream"
+invokeGit log --reverse --format='%h %s' --stat "$base..HEAD"

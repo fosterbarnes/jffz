@@ -1,0 +1,76 @@
+<UserControl
+    x:Class="jffz.Settings.Controls.ZonePreview"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Width="192"
+    Height="108">
+    <UserControl.Resources>
+        <!--  The zone colors "Windows default" stands for.  -->
+        <SolidColorBrush x:Key="WindowsAccentBrush" Color="{ThemeResource SystemAccentColor}" />
+    </UserControl.Resources>
+    <Grid
+        x:Name="Screen"
+        Background="Black"
+        BorderBrush="Black"
+        BorderThickness="8"
+        CornerRadius="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border
+            Grid.RowSpan="2"
+            Grid.ColumnSpan="2"
+            CornerRadius="4"
+            Opacity="0.8">
+            <Image
+                x:Name="Wallpaper"
+                AutomationProperties.AccessibilityView="Raw"
+                Stretch="UniformToFill" />
+        </Border>
+        <Border
+            x:Name="Zone1"
+            Grid.RowSpan="2"
+            Margin="4,4,2,4"
+            BorderThickness="1"
+            CornerRadius="2">
+            <TextBlock
+                x:Name="Number1"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Text="1" />
+        </Border>
+        <Border
+            x:Name="Zone2"
+            Grid.Column="1"
+            Margin="2,4,4,2"
+            BorderThickness="1"
+            CornerRadius="2">
+            <TextBlock
+                x:Name="Number2"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Text="2" />
+        </Border>
+        <Border
+            x:Name="Zone3"
+            Grid.Row="1"
+            Grid.Column="1"
+            Margin="2,2,4,4"
+            BorderThickness="1"
+            CornerRadius="2">
+            <TextBlock
+                x:Name="Number3"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Text="3" />
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,5 +1,0 @@
-{
-  "buildNotes": "buildNotes.md",
-  "release": true,
-  "appPaths": "^(src/|installer/|deps/|\\.installer/|\\.res/|\\.version/|[^/]+\\.(props|targets|slnx|ruleset)$|vcpkg[^/]*$|nuget\\.config$|packages\\.config$)"
-}

@@ -47,7 +47,7 @@ Open `jffz.slnx`, or use the scripts in `.scripts`:
 - `build.ps1`: Release build in `build\<platform>\Release`
 - `buildInstaller.ps1`: Release build, then the installers and portable ZIPs in `publish`
 
-For a release: `newVersion.ps1`, `prePush.ps1`, `push.ps1`, `pushRelease.ps1`.
+For a release: `newVersion.ps1`, `prePush.ps1 -ChecksOnly`, `push.ps1`, then `pushRelease.ps1`, which builds that commit and publishes it with the notes in `release.md`.
 
 ## Credits
 

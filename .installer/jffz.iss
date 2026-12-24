@@ -63,6 +63,7 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; F
 
 [UninstallRun]
 Filename: "{app}\{#AppExeName}"; Parameters: "--close"; RunOnceId: "Close"
+Filename: "{app}\{#AppExeName}"; Parameters: "--no-startup"; RunOnceId: "NoStartup"
 
 [Code]
 var

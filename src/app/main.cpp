@@ -16,6 +16,18 @@ namespace
     // The installer runs this after copying files, so an update works even if the app isn't opened.
     constexpr std::wstring_view UpgradeArgument = L"--upgrade";
     constexpr std::wstring_view ElevatedArgument = L"--elevated";
+    // The uninstaller runs this.
+    constexpr std::wstring_view NoStartupArgument = L"--no-startup";
+
+    // The startup task runs before the desktop is there. The admin prompt and the engine's virtual
+    // desktops need Explorer. Gives up after a while, for a PC that uses another shell.
+    void WaitForDesktop()
+    {
+        for (int attempt = 0; attempt < 300 && !(GetShellWindow() && FindWindowW(L"Shell_TrayWnd", nullptr)); ++attempt)
+        {
+            Sleep(100);
+        }
+    }
 
     // Returns false when the user declines the Windows prompt.
     bool StartElevated()
@@ -55,12 +67,20 @@ try
         return 0;
     }
 
+    if (argument == NoStartupArgument)
+    {
+        Startup::Set(false);
+        return 0;
+    }
+
     wil::unique_mutex_nothrow mutex{ CreateMutexW(nullptr, TRUE, Constants::AppMutex) };
     if (!mutex || GetLastError() == ERROR_ALREADY_EXISTS)
     {
         App::OpenSettingsOfRunningApp();
         return 0;
     }
+
+    WaitForDesktop();
 
     AppSettings settings;
     const bool firstRun = !AppSettings::Exists();

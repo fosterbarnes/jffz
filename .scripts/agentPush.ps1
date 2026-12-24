@@ -1,74 +1,53 @@
 #requires -Version 7.0
-# Commit and push for the agent-push skill, which also decides how the message in buildNotes.txt is written.
-param([switch]$Context, [switch]$Quick, [string]$ApprovedRange, [Alias('h')][switch]$Help)
+# Commit and push for the agent-push skill.
+param([switch]$Release, [Alias('n')][switch]$DryRun, [string]$AmendCommit, [Alias('h')][switch]$Help)
 if ($Help) {
     Write-Host @'
-agentPush.ps1 -Context [-Quick]   Shows what would be pushed. Run this first.
-agentPush.ps1 -Quick              Commits and pushes. The version has to stay the same.
-agentPush.ps1                     Runs prePush.ps1, then commits and pushes a new version.
--ApprovedRange <base..tip>        The commits the owner agreed to push, when -Context asks for that.
-Tags and GitHub releases are left to the owner.
+agentPush.ps1            Commits everything with commit.md and pushes. The version has to stay the same.
+agentPush.ps1 -Release   Releases the version newVersion.ps1 prepared, using commit.md and release.md:
+                         tests, README buttons, commit, build, push, publish. Repeat it to resume.
+-DryRun                  Checks and shows what would happen. Changes and builds nothing.
+-AmendCommit <hash>      With -Release, after a failed build: puts the fix into that unpushed release
+                         commit. Takes the full hash. commit.md is only needed to change the message.
+
+commit.md    A subject, a blank line and an optional body. Never used as release notes.
+             Subject: [label > summary], or vX.Y.Z firstSecond [label > summary] for a release.
+release.md   What changed for the people using the app. The changelog link is added.
+Both go in the project root, are ignored by Git, and are deleted once they are used.
+Everything that isn't ignored gets committed, so review the changes first.
 '@
     return
 }
 . "$PSScriptRoot\scriptHelper.ps1"
+assertIgnored
+if ($AmendCommit -and -not $Release) { throw '-AmendCommit needs -Release.' }
 
-function invokeGit { runNativeCommand git $args "git $args" }
-
-$branch = invokeGit symbolic-ref --short HEAD
-$upstream = invokeGit rev-parse --abbrev-ref '@{u}'
-if ($upstream -cne "origin/$branch") { throw "Expected origin/$branch as upstream, found $upstream." }
-$base = invokeGit rev-parse $upstream
-$tip = invokeGit rev-parse HEAD
-if ((invokeGit merge-base $base $tip) -ne $base) { throw "$branch is behind $upstream or has split from it." }
-
-$range = "$base..$tip"
-$unpushed = @(invokeGit log --reverse --format='%h %s' $range)
-$changes = @(invokeGit status --short)
-if (-not $unpushed -and -not $changes) { throw 'Nothing to commit or push.' }
-$pushedVersion = "$(invokeGit show "${upstream}:.version/version")".Trim()
-
-if ($Context) {
-    Write-Host "branch: $branch, version: $versionContents, on ${upstream}: $pushedVersion"
-    if ($unpushed) {
-        Write-Host "Ask the owner before pushing these commits, then pass -ApprovedRange $range"
-        $unpushed
-    }
-    if ($changes) {
-        Write-Host '--- changes'
-        $changes
-        Write-Host "--- write the message to $buildNotes. Last subjects:"
-        invokeGit log -5 --format=%s
-    }
+$branch = getPushBranch
+$base = getRemoteHead $branch
+assertAncestor $base
+$outgoing = @(invokeGit log --reverse --format='%h %s' "$base..HEAD")
+$changes = @(invokeGit --no-optional-locks status --short --untracked-files=all)
+Write-Host "$branch -> origin/$branch, outgoing commits and changes:"
+$outgoing
+$changes
+if ($Release) {
+    & "$PSScriptRoot\pushRelease.ps1" -Agent -DryRun:$DryRun -AmendCommit $AmendCommit
     return
 }
 
-if ($unpushed -and $ApprovedRange -cne $range) { throw 'There are commits nobody approved yet. Run -Context.' }
-if ($Quick -and $versionContents -ne $pushedVersion) { throw "The version changed ($pushedVersion to $versionContents), so this is a release." }
-if (-not $Quick -and $versionContents -eq $pushedVersion) { throw 'A release needs a new version. Run newVersion.ps1, or use -Quick.' }
+if (Test-Path -LiteralPath $stateFile) { throw 'Resume the pending release with -Release.' }
+$pushedVersion = "$(invokeGit show "${base}:.version/version")".Trim()
+if ($versionContents -cne $pushedVersion) { throw "The version changed ($pushedVersion to $versionContents). Use -Release." }
+if (-not $changes -and -not $outgoing) { throw 'Nothing to commit or push.' }
 if ($changes) {
-    $subject = (readBuildNotes).Subject
-    if (-not (testBuildNotesChanged)) { throw 'Write the message to buildNotes.txt first.' }
-    $pattern = $Quick ? '^\[[^\[\]]+ > [^\[\]]+\]$' : "^$([regex]::Escape($tag)) [A-Za-z]+ \[[^\[\]]+ > [^\[\]]+\]$"
-    if ($subject -cnotmatch $pattern -or $subject.Length -gt 72 -or $subject -match '[^\x20-\x7E]') {
-        throw "The subject has to be $($Quick ? '' : "$tag firstSecond ")[label > summary], in 72 plain characters or fewer: $subject"
+    $notes = readCommit
+    if (-not $notes) { throw 'Missing commit.md.' }
+    assertSubject $notes.Subject
+    Write-Host "$($notes.Subject)`n$($notes.Body)"
+    if (-not $DryRun) {
+        saveCommit $notes
+        Remove-Item -LiteralPath $commitFile
     }
-    if (-not (readBuildNotes).Body) { throw 'buildNotes.txt has no body.' }
 }
-
-$previousPipeline = $env:BASE_BUILD_PIPELINE
-try {
-    $env:BASE_BUILD_PIPELINE = '1'
-    if (-not $Quick) { & "$PSScriptRoot\prePush.ps1" }
-    if ((invokeGit rev-parse HEAD) -ne $tip) { throw 'The branch changed in the meantime. Run -Context again.' }
-    if (invokeGit status --short) {
-        if (-not $changes) { throw 'prePush.ps1 changed files. Run -Context again.' }
-        & "$PSScriptRoot\push.ps1"
-    } else {
-        invokeGit push origin $branch
-    }
-} finally {
-    $env:BASE_BUILD_PIPELINE = $previousPipeline
-}
-Write-Host "--- pushed to $upstream"
-invokeGit log --reverse --format='%h %s' --stat "$base..HEAD"
+if ($DryRun) { Write-Host "Would push to origin/$branch"; return }
+pushBranch $branch

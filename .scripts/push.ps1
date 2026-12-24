@@ -1,21 +1,31 @@
 #requires -Version 7.0
-param([Parameter(Position = 0)][string]$Message, [Alias('f')][switch]$Force, [Alias('n')][switch]$DryRun, [Alias('h')][switch]$Help)
-if ($Help) { Write-Host 'push.ps1 [message] [-Force] [-DryRun]: commits everything and pushes. Without a message it uses buildNotes.txt, or asks.'; return }
-. "$PSScriptRoot\scriptHelper.ps1"
-$notes = if ($Message) { @{ Subject = $Message.Trim(); Body = '' } } elseif (testBuildNotesChanged) { readBuildNotes }
-    else { @{ Subject = (Read-Host 'Commit message').Trim(); Body = '' } }
-if (-not $notes.Subject) { throw 'A commit message is needed.' }
-$branch = "$(git branch --show-current)".Trim()
-if (-not $branch) { throw 'No branch is checked out.' }
-
-$commitArgs = @('commit', '-m', $notes.Subject; if ($notes.Body) { '-m', $notes.Body })
-$pushArgs = @('push', 'origin', $branch; if ($Force) { '--force' })
-if ($DryRun) {
-    Write-Host "git add -A`ngit $commitArgs`ngit $pushArgs"
+param([Parameter(Position = 0)][string]$Message, [Alias('n')][switch]$DryRun, [Alias('h')][switch]$Help)
+if ($Help) {
+    Write-Host @'
+push.ps1 [message] [-DryRun]: commits everything and pushes. Without a message it uses commit.md, or asks.
+commit.md is deleted once it is committed. With nothing to commit, it pushes the commits that are left.
+'@
     return
 }
-runNativeCommand git @('add', '-A') 'git add'
-runNativeCommand git $commitArgs 'git commit'
-runNativeCommand git $pushArgs 'git push'
+. "$PSScriptRoot\scriptHelper.ps1"
+assertIgnored
+if (Test-Path -LiteralPath $stateFile) { throw 'Finish the pending release first. See pushRelease.ps1 -h.' }
+$branch = getPushBranch
+$changes = @(invokeGit --no-optional-locks status --short)
+if ($changes) {
+    $typed = $Message.Trim()
+    $notes = $typed ? @{ Subject = $typed } : (readCommit)
+    if ($DryRun) {
+        $changes
+        Write-Host "Would commit everything: $($notes ? $notes.Subject : '<asks for a message>')"
+    } else {
+        $notes ??= @{ Subject = (Read-Host 'Commit message').Trim() }
+        if (-not $notes.Subject) { throw 'A commit message is needed.' }
+        saveCommit $notes
+        if (-not $typed -and (Test-Path -LiteralPath $commitFile)) { Remove-Item -LiteralPath $commitFile }
+    }
+}
+if ($DryRun) { Write-Host "Would push to origin/$branch"; return }
+pushBranch $branch
 if (-not $env:BASE_BUILD_PIPELINE) { openUrl $appURL }
 closeOut 0

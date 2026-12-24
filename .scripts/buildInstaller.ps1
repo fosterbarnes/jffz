@@ -2,8 +2,7 @@
 param([Alias('h')][switch]$Help, [switch]$x64, [switch]$arm64)
 if ($Help) { Write-Host 'buildInstaller.ps1 [-x64] [-arm64]: Release build, then the installer and portable ZIP in publish\'; return }
 . "$PSScriptRoot\scriptHelper.ps1"
-$iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue)?.Source ?? "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-if (-not (Test-Path -LiteralPath $iscc)) { throw "Inno Setup 6 was not found: $iscc" }
+$iscc = getInnoSetup
 
 $previousPipeline = $env:BASE_BUILD_PIPELINE
 try {

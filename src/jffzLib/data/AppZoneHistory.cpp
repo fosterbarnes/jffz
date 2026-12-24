@@ -18,7 +18,11 @@ namespace
     // can keep separate zone history. Empty when the path or a published key cannot be read.
     std::wstring GetAppZoneHistoryKey(HWND window)
     {
-        auto processPath = get_process_path_waiting_uwp(window);
+        // Only a new window needs time for its Store app to attach. A zoned one whose app is asleep
+        // never answers, and waiting on it for every display change blocks drags for seconds.
+        auto processPath = jffzWindowProperties::RetrieveZoneIndexProperty(window).empty() ?
+                               get_process_path_waiting_uwp(window) :
+                               get_process_path(window);
         HANDLE property = ::GetPropW(window, ZonedWindowProperties::PropertyAppZoneHistoryKey);
         if (!property)
         {

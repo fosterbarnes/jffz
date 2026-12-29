@@ -1,6 +1,7 @@
 # Everything the build makes
 /build/
 /publish/
+/scripts/remoteHelper.ps1
 
 # Visual Studio and Windows
 .vs/
@@ -11,6 +12,6 @@ desktop.ini
 /AGENTS.md
 /commit.md
 /release.md
-/.scripts/releaseState.json
-/.scripts/releaseState.json.tmp
+/scripts/releaseState.json
+/scripts/releaseState.json.tmp
 .claude/settings.local.json

@@ -1,6 +1,6 @@
 // Icon and version details for an exe. Define FILE_NAME and FILE_DESCRIPTION, then include this.
 // Not a .h file, because the resource compiler skips everything but defines in those.
-// APP_VERSION comes from .version\version through src\Cpp.props.
+// APP_VERSION comes from VERSION through src\Cpp.props.
 #include <windows.h>
 
 #define TEXT_OF_(x) #x

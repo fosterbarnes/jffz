@@ -19,7 +19,7 @@
 
   <ItemGroup>
     <Compile Include="..\shared\*.cs" LinkBase="Shared" />
-    <Content Include="$(RepoRoot).res\icon\icon.ico" Link="Assets\icon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(RepoRoot)res\icon\icon.ico" Link="Assets\icon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\editor.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

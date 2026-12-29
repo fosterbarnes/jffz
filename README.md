@@ -40,14 +40,18 @@ You need Windows long paths turned on, plus:
 - Visual Studio 2026 (it offers to install the parts listed in `.vsconfig`) and PowerShell 7
 - Inno Setup 6.7 for the installers, GitHub CLI for releases
 
-Open `jffz.slnx`, or use the scripts in `.scripts`:
+Open `jffz.slnx` in Visual Studio or run these commands from the project root in PowerShell 7.
 
-- `.run.ps1`: Debug build, then runs it (q quits, r restarts)
-- `test.ps1`: Debug build, then the tests
-- `build.ps1`: Release build in `build\<platform>\Release`
-- `buildInstaller.ps1`: Release build, then the installers and portable ZIPs in `publish`
+| Command | What it does |
+| --- | --- |
+| `./scripts/run.ps1` | Run a debug build. R restarts it and Q restores the previously running copy. |
+| `./scripts/check.ps1` | Build Debug and run the engine and editor tests. Use `-Filter text` to narrow the tests. |
+| `./scripts/build.ps1` | Build the release apps in `publish/build/windows-<architecture>/`. |
+| `./scripts/pack.ps1` | Build and put a versioned installer and portable ZIP in `publish/`. |
 
-For a release: `newVersion.ps1`, `prePush.ps1 -ChecksOnly`, `push.ps1`, then `pushRelease.ps1`, which builds that commit and publishes it with the notes in `release.md`.
+The default is the native architecture. Pass `x64`, `arm64` or `all` to check, build or pack. For example, `./scripts/pack.ps1 all` produces both installers and both ZIPs. Checks compile every selected target and run the tests for the host architecture.
+
+For a manual release, use `scripts/bump.ps1` to update `VERSION`, run `scripts/check.ps1 all -RefreshReadme` and review the download links. Use `scripts/push.ps1` for the release commit. Write the public notes in `release.md` and run `scripts/pushRelease.ps1` to package and publish that commit.
 
 ## Credits
 

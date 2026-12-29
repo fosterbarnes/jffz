@@ -13,6 +13,6 @@
     <SatelliteResourceLanguages>en-US</SatelliteResourceLanguages>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
-    <ApplicationIcon>$(RepoRoot).res\icon\icon.ico</ApplicationIcon>
+    <ApplicationIcon>$(RepoRoot)res\icon\icon.ico</ApplicationIcon>
   </PropertyGroup>
 </Project>

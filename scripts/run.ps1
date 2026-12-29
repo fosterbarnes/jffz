@@ -1,8 +1,13 @@
 #requires -Version 7.0
 param([Alias('h')][switch]$Help)
-if ($Help) { Write-Host '.run.ps1: Debug build for this PC, then runs it. It replaces the copy that is running and starts that one again when you quit.'; return }
+if ($Help) { Write-Host 'run.ps1: Debug build for this PC, then runs it. It replaces the copy that is running and starts that one again when you quit.'; return }
 . "$PSScriptRoot\scriptHelper.ps1"
-$appFolder = getAppFolder (getHostTarget) Debug
+. "$PSScriptRoot/buildTools.ps1"
+. "$PSScriptRoot/buildHelper.ps1"
+$id = "Windows-$(getHostArchitecture)"
+assertBuildTools $id
+assertVersion
+$appFolder = "$repoRoot\build\$(getPlatform $id)\Debug"
 $app = "$appFolder\jffz.exe"
 
 function getRunningApp { (Get-Process -Name jffz -ErrorAction SilentlyContinue | Select-Object -First 1).Path }
@@ -14,7 +19,7 @@ $installed = getRunningApp
 try {
     # A copy of this build has to go before the build, because its files are in use.
     if ($installed -eq $app) { closeRunningApp; $installed = $null }
-    buildSolution (getHostTarget) Debug
+    buildSolution $id Debug
     closeRunningApp
 
     do {
@@ -34,7 +39,7 @@ try {
     if (-not $action -and $process.ExitCode) { throw "$projectName stopped with code $($process.ExitCode)." }
 }
 catch {
-    closeOut -KeepOpen
+    closeOut $_
     throw
 }
 finally {
@@ -44,4 +49,4 @@ finally {
         if (-not (getRunningApp)) { Start-Process -FilePath $installed }
     }
 }
-closeOut 0
+closeOut

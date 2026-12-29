@@ -42,7 +42,8 @@
       <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
       <PreprocessorDefinitions Condition="'$(Configuration)' == 'Debug'">_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <PreprocessorDefinitions Condition="'$(Configuration)' == 'Release'">NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- Keep WIL line numbers without embedding local header paths. -->
+      <PreprocessorDefinitions Condition="'$(Configuration)' == 'Release'">NDEBUG;RESULT_DIAGNOSTICS_LEVEL=2;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <!-- Linked into the exe, so people don't need the Visual C++ runtime. -->
       <RuntimeLibrary Condition="'$(Configuration)' == 'Debug'">MultiThreadedDebug</RuntimeLibrary>
       <RuntimeLibrary Condition="'$(Configuration)' == 'Release'">MultiThreaded</RuntimeLibrary>
@@ -54,12 +55,13 @@
       <SDLCheck>true</SDLCheck>
     </ClCompile>
     <ResourceCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(RepoRoot)src;$(RepoRoot).res\icon;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(RepoRoot)src;$(RepoRoot)res\icon;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>APP_VERSION=$(Version);APP_VERSION_NUMBERS=$(Version.Replace('.', ',')),0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <AdditionalDependencies>comsuppw.lib;dwmapi.lib;gdiplus.lib;shcore.lib;shlwapi.lib;uxtheme.lib;wbemuuid.lib;WindowsApp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalOptions Condition="'$(Configuration)' == 'Release'">/PDBALTPATH:%_PDB% %(AdditionalOptions)</AdditionalOptions>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(IntDir)$(TargetName).pdb</ProgramDatabaseFile>
     </Link>

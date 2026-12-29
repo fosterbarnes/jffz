@@ -1,9 +1,9 @@
-; Built by .scripts\buildInstaller.ps1, which passes AppVersion, AppPublisher, AppURL, Arch and OutputName.
+; Built by scripts/pack.ps1, which passes AppVersion, AppPublisher, AppURL, Arch and OutputName.
 #define AppName "JustFuckingFancyZones"
 #define AppExeName "jffz.exe"
 #define OldAppExeName "FancyZones.exe"
 #define Repo AddBackslash(SourcePath) + ".."
-#define BuildDir Repo + "\build\" + (Arch == "arm64" ? "ARM64" : "x64") + "\Release"
+#define BuildDir Repo + "\publish\build\windows-" + Arch
 #define DesktopRuntimeUrl "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-" + Arch + ".exe"
 
 [Setup]
@@ -24,9 +24,9 @@ WizardStyle=modern dark
 WizardBackColor=#1B1B1B
 WizardImageBackColor=#1B1B1B
 WizardSmallImageBackColor=#1B1B1B
-SetupIconFile={#Repo}\.res\icon\icon.ico
-WizardImageFile={#Repo}\.res\icon\installer-wizard-large.png
-WizardSmallImageFile={#Repo}\.res\icon\installer-wizard-small.png
+SetupIconFile={#Repo}\res\icon\icon.ico
+WizardImageFile={#Repo}\res\icon\installer-wizard-large.png
+WizardSmallImageFile={#Repo}\res\icon\installer-wizard-small.png
 LicenseFile={#Repo}\LICENSE
 DisableWelcomePage=no
 DisableProgramGroupPage=yes

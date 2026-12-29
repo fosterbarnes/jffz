@@ -2,7 +2,7 @@
   <PropertyGroup>
     <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
     <Platforms>x64;ARM64</Platforms>
-    <Version>$([System.IO.File]::ReadAllText('$(RepoRoot).version\version').Trim())</Version>
+    <Version>$([System.IO.File]::ReadAllText('$(RepoRoot)VERSION').Trim())</Version>
 
     <!-- Everything a build makes goes under build\. The app itself is in build\<platform>\<configuration>. -->
     <AppDir>$(RepoRoot)build\$(Platform)\$(Configuration)\</AppDir>

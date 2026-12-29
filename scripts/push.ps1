@@ -1,4 +1,5 @@
 #requires -Version 7.0
+# Commit and push by hand. The same in every project.
 param([Parameter(Position = 0)][string]$Message, [Alias('n')][switch]$DryRun, [Alias('h')][switch]$Help)
 if ($Help) {
     Write-Host @'
@@ -7,9 +8,10 @@ commit.md is deleted once it is committed. With nothing to commit, it pushes the
 '@
     return
 }
-. "$PSScriptRoot\scriptHelper.ps1"
-assertIgnored
+. "$PSScriptRoot/scriptHelper.ps1"
+trap { closeOut $_; break }
 if (Test-Path -LiteralPath $stateFile) { throw 'Finish the pending release first. See pushRelease.ps1 -h.' }
+assertIgnored
 $branch = getPushBranch
 $changes = @(invokeGit --no-optional-locks status --short)
 if ($changes) {
@@ -27,5 +29,5 @@ if ($changes) {
 }
 if ($DryRun) { Write-Host "Would push to origin/$branch"; return }
 pushBranch $branch
-if (-not $env:BASE_BUILD_PIPELINE) { openUrl $appURL }
-closeOut 0
+openUrl $appURL
+closeOut

@@ -1,6 +1,27 @@
-# Dot sourced by pushRelease.ps1, which sets $state, $title, $body, $notes, $previous and $branch.
+# The same in every project. Loaded by pushRelease.ps1, which sets $state, $title, $body, $notes, $previous and $branch.
 $releases = "repos/$ghRepo/releases"
-$assets = @(foreach ($target in $buildTargets) { foreach ($kind in 'Installer', 'Portable') { getAssetName $kind $target } })
+$assets = @($downloads.File)
+
+# Only these leaf names can be removed, built or uploaded.
+function assertReleaseTargets {
+    assertDownloads
+    foreach ($script in 'pack.ps1','check.ps1') {
+        if (!(Test-Path -LiteralPath "$PSScriptRoot/$script" -PathType Leaf)) { throw "Missing scripts/$script." }
+    }
+}
+
+function getReleasePlan {
+    if ((github user).login -cne $appPublisher) { throw "Sign in to GitHub CLI as $appPublisher." }
+    $all = @(getReleases)
+    $previous = getPreviousTag $all
+    [pscustomobject]@{
+        Repository = $ghRepo
+        FirstPublicRelease = !@($all | Where-Object { !$_.draft }).Count
+        PreviousTag = $previous
+        Targets = $configuredTargets
+        Version = $versionContents
+    }
+}
 
 function github {
     param([Parameter(Mandatory)][string]$Path, [string]$Method = 'GET', [hashtable]$Fields, [string]$File)
@@ -46,25 +67,11 @@ function getReleaseBody {
 }
 
 function saveState {
-    writeFileNoBom -LiteralPath "$stateFile.tmp" -Content ($state | ConvertTo-Json)
+    writeFileNoBom -LiteralPath "$stateFile.tmp" -Content ($state | ConvertTo-Json -Depth 5)
     [IO.File]::Move("$stateFile.tmp", $stateFile, $true)
 }
 
-# The tree a commit of everything would have now, worked out in a separate index.
-function getSourceTree {
-    $index = [IO.Path]::GetFullPath((invokeGit rev-parse --git-path releaseIndex), $repoRoot)
-    Copy-Item -LiteralPath (invokeGit rev-parse --git-path index) -Destination $index -Force
-    $env:GIT_INDEX_FILE = $index
-    try {
-        invokeGit -c core.safecrlf=false add --all
-        invokeGit write-tree
-    } finally {
-        Remove-Item Env:GIT_INDEX_FILE
-        Remove-Item -LiteralPath $index -Force
-    }
-}
-
-# The apps carry the hash of the commit they were built from, so nothing may differ from it.
+# What gets published has to be exactly what was committed.
 function assertSource {
     if ((invokeGit rev-parse HEAD) -cne $state.commit -or (getPushBranch) -cne $branch) { throw 'The branch changed during the release.' }
     $changes = @(invokeGit --no-optional-locks status --short --untracked-files=all)
@@ -72,30 +79,44 @@ function assertSource {
 }
 
 function getHashes {
+    param([string[]]$Names = $assets)
     $hashes = @{}
-    foreach ($name in $assets) {
-        $file = "$publishFolder\$name"
-        if (Test-Path -LiteralPath $file) { $hashes[$name] = "sha256:$((Get-FileHash -LiteralPath $file).Hash.ToLowerInvariant())" }
+    foreach ($name in $Names) {
+        $file = "$publishFolder/$name"
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+            $hashes[$name] = "sha256:$((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant())"
+        }
     }
     $hashes
 }
 
-# True when publish\ still holds the files recorded for the pending release.
 function testDownloads {
-    $hashes = getHashes
-    foreach ($name in $assets) { if (-not $hashes[$name] -or $hashes[$name] -cne $state.artifacts[$name]) { return $false } }
+    param([string[]]$Names = $assets)
+    $hashes = getHashes $Names
+    foreach ($name in $Names) {
+        if (!$hashes[$name] -or $hashes[$name] -cne $state.artifacts[$name]) { return $false }
+    }
     $true
 }
 
+# Checkpoint complete targets only. An interrupted build never supplies half a target.
 function buildRelease {
-    assertSource
-    deleteDir $publishFolder
-    & "$PSScriptRoot\buildInstaller.ps1"
-    assertSource
-    $hashes = getHashes
-    if ($hashes.Count -ne $assets.Count) { throw 'The build did not make every installer and ZIP.' }
-    $state.artifacts = $hashes
-    saveState
+    foreach ($id in $configuredTargets) {
+        $names = @($downloads | Where-Object Target -eq $id | ForEach-Object File)
+        if (testDownloads $names) { continue }
+        assertSource
+        foreach ($name in $names) {
+            $state.artifacts.Remove($name)
+        }
+        saveState
+        & "$PSScriptRoot/pack.ps1" $id | Out-Host
+        assertSource
+        $hashes = getHashes $names
+        $missing = $names | Where-Object { !$hashes[$_] }
+        if ($missing) { throw "Missing downloads for $id. $($missing -join ', ')" }
+        foreach ($name in $names) { $state.artifacts[$name] = $hashes[$name] }
+        saveState
+    }
 }
 
 function assertOwned {
@@ -145,7 +166,7 @@ function publishDraft {
     foreach ($name in $assets) {
         if ($name -cin $present) { continue }
         Write-Host "Uploading $name"
-        github "https://uploads.github.com/$path/assets?name=$name" POST -File "$publishFolder\$name" | Out-Null
+        github "https://uploads.github.com/$path/assets?name=$name" POST -File "$publishFolder/$name" | Out-Null
     }
     assertRelease (getDraft)
     assertSource
@@ -158,6 +179,8 @@ function publishDraft {
 function assertPublished {
     $item = github "$releases/$($state.draftId)"
     if ($item.draft) { throw 'The release is still a draft.' }
+    assertSource
+    assertPushed $branch
     if ((getRemoteTag $tag) -cne $state.commit) { throw "The tag $tag is not on the released commit." }
     assertRelease $item
     Write-Host "Published and verified $($item.html_url) with $($assets.Count) files."

@@ -1,11 +1,13 @@
 #requires -Version 7.0
-# Changes the version. The same in every project.
-. "$PSScriptRoot/scriptHelper.ps1"
+# Changes the version.
+. "$PSScriptRoot/core/scriptHelper.ps1"
 trap { closeOut $_; break }
 # $args instead of param(), because PowerShell doesn't pass flags like -++ through.
-$flag = "$args".Trim()
+# When VERSION has a codename, a new one can be typed too.
+$codename = if ($appCodename) { $args | Where-Object { $_ -cmatch '^[a-z]{2,10}[A-Z][a-z]{1,9}$' } }
+$flag = "$($args | Where-Object { $_ -cne $codename })".Trim()
 # At a prompt PowerShell drops a lone --, so look for it in what was typed.
-if (-not $flag -and "$($MyInvocation.Statement)" -match '\s--\s*$') { $flag = '--' }
+if (-not $flag -and "$($MyInvocation.Statement)" -match '\s--(\s|$)') { $flag = '--' }
 if ($flag -in '-h', '-help', '--help') {
     Write-Host @'
 bump.ps1                      Patch bump
@@ -15,20 +17,21 @@ bump.ps1 patch / +++ / -+++   Patch bump
 bump.ps1 -                    Major bump down
 bump.ps1 --                   Minor bump down
 bump.ps1 ---                  Patch bump down
+If VERSION has a codename, it gets a new one. Add your own like this: bump.ps1 patch wittyTeapot
 '@
     return
 }
 $names = @{ major = '+'; minor = '++'; patch = '+++' }
 if ($names[$flag]) { $flag = $names[$flag] }
-if ($flag -notmatch '^(-?\+{1,3}|-{1,3}|)$') { throw "Unknown argument: $flag" }
-if (Test-Path -LiteralPath $stateFile) { throw 'Finish the pending release before changing the version.' }
-if ($versionContents -notmatch '^\d+\.\d+\.\d+$') { throw "Not an x.y.z version: '$versionContents'" }
+$parts = [int[]]$appVersion.Split('.')
+if ($flag -notmatch "^(-?\+{1,$($parts.Count)}|-{1,$($parts.Count)}|)$") { throw "Unknown argument: $flag" }
 
 $down = $flag -match '^-+$'
-$size = $flag ? $flag.Length - [int]($flag.StartsWith('-+')) : 3
-$parts = [int[]]($versionContents -split '\.')
-if (-not $down) { $parts[$size - 1]++ } elseif ($parts[$size - 1] -gt 0) { $parts[$size - 1]-- } else { throw "$versionContents can't go down there." }
-for ($i = $size; $i -lt 3; $i++) { $parts[$i] = 0 }
-setVersion ($parts -join '.')
-Write-Host "Version $versionContents -> $($parts -join '.')"
+$size = $flag ? $flag.Length - [int]($flag.StartsWith('-+')) : $parts.Count
+if (-not $down) { $parts[$size - 1]++ } elseif ($parts[$size - 1] -gt 0) { $parts[$size - 1]-- } else { throw "$appVersion can't go down there." }
+for ($i = $size; $i -lt $parts.Count; $i++) { $parts[$i] = 0 }
+$new = $parts -join '.'
+if ($appCodename -and !$codename) { $codename = newCodename } # From config.ps1
+writeFile $versionFile (($new, $codename | Where-Object { $_ } | ForEach-Object { "$_`n" }) -join '')
+Write-Host "Version $appVersion $appCodename -> $new $codename"
 closeOut

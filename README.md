@@ -44,14 +44,15 @@ Open `jffz.slnx` in Visual Studio or run these commands from the project root in
 
 | Command | What it does |
 | --- | --- |
-| `./scripts/run.ps1` | Run a debug build. R restarts it and Q restores the previously running copy. |
-| `./scripts/check.ps1` | Build Debug and run the engine and editor tests. Use `-Filter text` to narrow the tests. |
+| `./scripts/_run.ps1` | Run a debug build. R rebuilds and restarts it, and Q restores the previously running copy. |
+| `./scripts/check.ps1` | Build Debug and run the engine and editor tests. Set `$env:TEST_FILTER` to run only the tests with that text in their name. |
 | `./scripts/build.ps1` | Build the release apps in `publish/build/windows-<architecture>/`. |
 | `./scripts/pack.ps1` | Build and put a versioned installer and portable ZIP in `publish/`. |
+| `./scripts/prePush.ps1` | Check, build and pack everything in one go. |
 
 The default is the native architecture. Pass `x64`, `arm64` or `all` to check, build or pack. For example, `./scripts/pack.ps1 all` produces both installers and both ZIPs. Checks compile every selected target and run the tests for the host architecture.
 
-For a manual release, use `scripts/bump.ps1` to update `VERSION`, run `scripts/check.ps1 all -RefreshReadme` and review the download links. Use `scripts/push.ps1` for the release commit. Write the public notes in `release.md` and run `scripts/pushRelease.ps1` to package and publish that commit.
+To release, use `scripts/bump.ps1` to update `VERSION`, then `scripts/pushRelease.ps1`. It checks and packs everything, asks for the release notes and updates the download links.
 
 ## Credits
 

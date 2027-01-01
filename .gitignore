@@ -1,17 +1,14 @@
 # Everything the build makes
 /build/
 /publish/
-/scripts/remoteHelper.ps1
 
 # Visual Studio and Windows
 .vs/
 *.user
 desktop.ini
 
-# Notes for agents, the next commit message and release notes, and an unfinished release. Kept on this PC only
+# Notes for agents, the next commit message and release notes. Kept on this PC only
 /AGENTS.md
 /commit.md
 /release.md
-/scripts/releaseState.json
-/scripts/releaseState.json.tmp
 .claude/settings.local.json

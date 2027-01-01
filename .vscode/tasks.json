@@ -5,7 +5,7 @@
       "label": "jffz: Run (Debug)",
       "type": "shell",
       "command": "pwsh",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}\\scripts\\run.ps1"],
+      "args": ["-NoProfile", "-File", "${workspaceFolder}\\scripts\\_run.ps1"],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
       "problemMatcher": "$msCompile"
     },

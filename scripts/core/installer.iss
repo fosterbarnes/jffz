@@ -1,14 +1,11 @@
-; Built by scripts/pack.ps1, which passes AppVersion, AppPublisher, AppURL, Arch and OutputName.
-#define AppName "JustFuckingFancyZones"
-#define AppExeName "jffz.exe"
+; This installer is JFFZ's own, not the one from base. pack.ps1 passes the names, ID and version.
 #define OldAppExeName "FancyZones.exe"
-#define Repo AddBackslash(SourcePath) + ".."
+#define Repo AddBackslash(SourcePath) + "..\.."
 #define BuildDir Repo + "\publish\build\windows-" + Arch
 #define DesktopRuntimeUrl "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-" + Arch + ".exe"
 
 [Setup]
-; Never change AppId: it is how an update finds and replaces the installed copy.
-AppId=JustFuckingFancyZones-{#Arch}
+AppId={#AppId}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
